@@ -10,6 +10,7 @@ import cl.duoc.mpazneb.data.repository.ActividadRepository
 import cl.duoc.mpazneb.data.repository.Sesion
 import cl.duoc.mpazneb.model.EstadoActividad
 import cl.duoc.mpazneb.model.Perfil
+import cl.duoc.mpazneb.model.rol
 import cl.duoc.mpazneb.ui.navigation.DetalleActividadRuta
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,8 +30,8 @@ class DetalleActividadViewModel(
     /** El id llega como argumento de la ruta. */
     val actividadId = savedStateHandle.toRoute<DetalleActividadRuta>().id
 
-    /** Solo la docente / UTP puede editar; la asistente solo mira (regla del caso). */
-    val esDocente = Sesion.usuario?.perfil == Perfil.DOCENTE
+    /** Solo UTP y docentes pueden editar; la asistente solo mira (lo decide su Rol). */
+    val puedeEditar = Sesion.usuario?.perfil?.rol?.puedeCrearActividades == true
 
     val uiState: StateFlow<DetalleUiState> =
         combine(repository.observar(actividadId), repository.observarPreguntas(actividadId)) { actividad, preguntas ->

@@ -104,12 +104,12 @@ fun DetalleActividadScreen(
                 title = { Text("Detalle de actividad") },
                 navigationIcon = { IconButton(onClick = onVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } },
                 actions = {
-                    if (viewModel.esDocente) IconButton(onClick = { onEditar(viewModel.actividadId) }) { Icon(Icons.Filled.Edit, "Editar") }
+                    if (viewModel.puedeEditar) IconButton(onClick = { onEditar(viewModel.actividadId) }) { Icon(Icons.Filled.Edit, "Editar") }
                 }
             )
         },
         floatingActionButton = {
-            if (viewModel.esDocente) {
+            if (viewModel.puedeEditar) {
                 ExtendedFloatingActionButton(
                     onClick = { onNuevaPregunta(viewModel.actividadId) },
                     icon = { Icon(Icons.Filled.Add, null) },
@@ -140,7 +140,7 @@ fun DetalleActividadScreen(
                     actividad.textoLectura?.let { Card(Modifier.fillMaxWidth()) { Text(it, modifier = Modifier.padding(16.dp)) } }
                 }
             }
-            if (viewModel.esDocente) {
+            if (viewModel.puedeEditar) {
                 item {
                     // Solo las actividades "Disponibles" aparecen en el camino de los estudiantes.
                     if (actividad.estado == EstadoActividad.DISPONIBLE) {
@@ -168,7 +168,7 @@ fun DetalleActividadScreen(
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${i + 1}. ${pregunta.enunciado}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            if (viewModel.esDocente) {
+                            if (viewModel.puedeEditar) {
                                 IconButton(onClick = { onEditarPregunta(actividad.id, pregunta.id) }) { Icon(Icons.Filled.Edit, "Editar pregunta") }
                                 IconButton(onClick = { porEliminar = pregunta }) {
                                     Icon(Icons.Filled.Delete, "Eliminar pregunta", tint = MaterialTheme.colorScheme.error)

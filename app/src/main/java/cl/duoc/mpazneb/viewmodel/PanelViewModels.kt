@@ -15,6 +15,7 @@ import cl.duoc.mpazneb.data.repository.Sesion
 import cl.duoc.mpazneb.data.repository.UsuarioRepository
 import cl.duoc.mpazneb.model.Modulo
 import cl.duoc.mpazneb.model.Perfil
+import cl.duoc.mpazneb.model.rol
 import cl.duoc.mpazneb.nativo.Camara
 import cl.duoc.mpazneb.nativo.Ubicacion
 import kotlinx.coroutines.CancellationException
@@ -30,11 +31,17 @@ import kotlinx.coroutines.withContext
 
 /* ViewModels de las 4 pestañas del panel (y del panel mismo). Son cortos, por eso van juntos. */
 
-/** El panel: quién ingresó y su perfil (la asistente no puede editar actividades). */
+/**
+ * El panel: quién ingresó y qué puede hacer. Los privilegios salen de su Rol (polimorfismo):
+ * el panel no pregunta "¿es docente?", pregunta "¿puede crear actividades?".
+ */
 class PanelViewModel(application: Application) : BaseViewModel(application) {
     private val auth = UsuarioRepository(db)
+    private val rol = Sesion.usuario?.perfil?.rol
     val alias: String = Sesion.usuario?.alias.orEmpty()
-    val esDocente: Boolean = Sesion.usuario?.perfil == Perfil.DOCENTE
+    val puedeCrearActividades: Boolean = rol?.puedeCrearActividades == true
+    val puedeRegistrarEstudiantes: Boolean = rol?.puedeRegistrarEstudiantes == true
+    val puedeVerEquipo: Boolean = rol?.puedeVerEquipo == true
     fun cerrarSesion() = auth.cerrarSesion()
 }
 

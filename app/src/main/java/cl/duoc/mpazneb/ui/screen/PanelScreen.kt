@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,7 +28,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
@@ -68,6 +71,7 @@ import cl.duoc.mpazneb.model.EstadoActividad
 import cl.duoc.mpazneb.model.Modulo
 import cl.duoc.mpazneb.model.Perfil
 import cl.duoc.mpazneb.model.etiquetaCurso
+import cl.duoc.mpazneb.model.rol
 import cl.duoc.mpazneb.ui.components.Avatar
 import cl.duoc.mpazneb.ui.components.BotonCamara
 import cl.duoc.mpazneb.ui.components.BotonGaleria
@@ -80,16 +84,18 @@ import cl.duoc.mpazneb.ui.components.rememberPedirUbicacion
 import cl.duoc.mpazneb.ui.theme.Verde
 import cl.duoc.mpazneb.viewmodel.ActividadesViewModel
 import cl.duoc.mpazneb.viewmodel.Conexion
+import cl.duoc.mpazneb.viewmodel.EquipoViewModel
 import cl.duoc.mpazneb.viewmodel.EscuelaViewModel
 import cl.duoc.mpazneb.viewmodel.EstudiantesViewModel
 import cl.duoc.mpazneb.viewmodel.PanelViewModel
 import cl.duoc.mpazneb.viewmodel.PerfilViewModel
 
-/** Las 4 pestañas del panel de adultos (barra de navegación inferior de Material 3). */
+/** Pestañas del panel de adultos (barra de navegación inferior de Material 3). Equipo solo la ve UTP. */
 enum class Pestana(val titulo: String, val icono: ImageVector) {
     ACTIVIDADES("Actividades", Icons.AutoMirrored.Filled.List),
     ESTUDIANTES("Estudiantes", Icons.Filled.Face),
     ESCUELA("Escuela", Icons.Filled.LocationOn),
+    EQUIPO("Equipo", Icons.Filled.Groups),
     PERFIL("Mi perfil", Icons.Filled.Person)
 }
 
@@ -100,9 +106,12 @@ fun PanelScreen(
     onNuevaActividad: () -> Unit,
     onVerEstudiante: (Long) -> Unit,
     onNuevoEstudiante: () -> Unit,
+    onEditarPerfil: () -> Unit,
     onSalir: () -> Unit,
     viewModel: PanelViewModel = viewModel()
 ) {
+    // Privilegios por rol: la pestaña Equipo solo aparece si el rol puede verla.
+    val pestanas = Pestana.entries.filter { it != Pestana.EQUIPO || viewModel.puedeVerEquipo }
     // rememberSaveable: la pestaña elegida se mantiene al girar la pantalla.
     var pestana by rememberSaveable { mutableStateOf(Pestana.ACTIVIDADES) }
 
@@ -120,7 +129,7 @@ fun PanelScreen(
         },
         bottomBar = {
             NavigationBar {
-                Pestana.entries.forEach { p ->
+                pestanas.forEach { p ->
                     NavigationBarItem(
                         selected = pestana == p,
                         onClick = { pestana = p },
@@ -131,11 +140,11 @@ fun PanelScreen(
             }
         },
         floatingActionButton = {
-            // Solo la docente / UTP crea actividades. Ambos perfiles pueden registrar estudiantes.
-            if (pestana == Pestana.ACTIVIDADES && viewModel.esDocente) {
+            // Cada botón aparece solo si el rol tiene ese privilegio.
+            if (pestana == Pestana.ACTIVIDADES && viewModel.puedeCrearActividades) {
                 ExtendedFloatingActionButton(onClick = onNuevaActividad, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Nueva actividad") })
             }
-            if (pestana == Pestana.ESTUDIANTES) {
+            if (pestana == Pestana.ESTUDIANTES && viewModel.puedeRegistrarEstudiantes) {
                 ExtendedFloatingActionButton(onClick = onNuevoEstudiante, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Nuevo estudiante") })
             }
         }
@@ -151,7 +160,8 @@ fun PanelScreen(
                 Pestana.ACTIVIDADES -> ActividadesTab(onVerActividad)
                 Pestana.ESTUDIANTES -> EstudiantesTab(onVerEstudiante)
                 Pestana.ESCUELA -> EscuelaTab()
-                Pestana.PERFIL -> PerfilTab()
+                Pestana.EQUIPO -> EquipoTab()
+                Pestana.PERFIL -> PerfilTab(onEditarPerfil)
             }
         }
     }
@@ -161,7 +171,7 @@ fun PanelScreen(
 
 /** Foto y datos del adulto. Los estudiantes de su curso ven esta foto en su menú. */
 @Composable
-private fun PerfilTab(viewModel: PerfilViewModel = viewModel()) {
+private fun PerfilTab(onEditarPerfil: () -> Unit, viewModel: PerfilViewModel = viewModel()) {
     val usuario by viewModel.usuario.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     DialogoCargando(isLoading, "Guardando tu foto…")
@@ -174,10 +184,9 @@ private fun PerfilTab(viewModel: PerfilViewModel = viewModel()) {
     ) {
         Avatar(actual.nombre.substringAfterLast(' '), actual.fotoRuta, tamano = 140.dp, descripcion = "Foto de ${actual.nombre}")
         Text(actual.nombre, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(
-            if (actual.perfil == Perfil.DOCENTE) "Docente · ${actual.curso?.let { etiquetaCurso(it) } ?: "sin curso"}" else "Asistente de aula",
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        // POLIMORFISMO: cada rol se describe a su manera.
+        Text(actual.perfil.rol.descripcion(actual.curso), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (actual.correo.isNotBlank()) Text(actual.correo, style = MaterialTheme.typography.bodyMedium)
         if (actual.perfil == Perfil.DOCENTE) {
             Text(
                 "Tus estudiantes verán esta foto en su menú, junto a tu nombre.",
@@ -188,6 +197,11 @@ private fun PerfilTab(viewModel: PerfilViewModel = viewModel()) {
         Spacer(Modifier.height(8.dp))
         BotonCamara("Tomar foto", onFoto = viewModel::fotoTomada)
         BotonGaleria("Elegir de la galería", onFoto = viewModel::fotoElegida)
+        OutlinedButton(onClick = onEditarPerfil, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Icon(Icons.Filled.Edit, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Editar datos y contraseña")
+        }
     }
 }
 
@@ -365,6 +379,40 @@ private fun PermisoNotificaciones() {
                 Text("Activadas ✓", color = Verde)
             } else {
                 TextButton(onClick = { pedirPermiso.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Activar notificaciones") }
+            }
+        }
+    }
+}
+
+// ======================= Equipo (solo UTP) =======================
+
+/** Todo el equipo de la escuela, leído en vivo desde Room. Solo aparece para el rol UTP. */
+@Composable
+private fun EquipoTab(viewModel: EquipoViewModel = viewModel()) {
+    val equipo by viewModel.equipo.collectAsState()
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text(
+                "${equipo.size} personas en el equipo de la escuela",
+                style = MaterialTheme.typography.titleMedium
+            )
+        }
+        items(equipo, key = { it.id }) { persona ->
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(12.dp)
+                ) {
+                    Avatar(persona.nombre.substringAfterLast(' '), persona.fotoRuta, tamano = 48.dp, descripcion = "Foto de ${persona.nombre}")
+                    Column {
+                        Text(persona.nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(persona.perfil.rol.descripcion(persona.curso), style = MaterialTheme.typography.bodyMedium)
+                        if (persona.correo.isNotBlank()) {
+                            Text(persona.correo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
             }
         }
     }

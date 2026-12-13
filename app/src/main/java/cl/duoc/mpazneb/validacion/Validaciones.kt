@@ -1,5 +1,7 @@
 package cl.duoc.mpazneb.validacion
 
+import cl.duoc.mpazneb.model.Perfil
+
 /*
  * VALIDACIONES LOCALES: funciones puras (sin Android ni Compose), separadas de la interfaz.
  * Cada una recibe lo que escribió el usuario y devuelve un mapa  campo -> mensaje de error.
@@ -72,4 +74,63 @@ fun validarPregunta(enunciado: String, alternativas: List<String>, correcta: Int
 fun validarObservacion(texto: String): Map<String, String> = buildMap {
     texto("observacion", texto, 10, 300)
     if ("observacion" !in this && pareceRut(texto)) put("observacion", "No incluyas RUT ni datos personales")
+}
+
+/* ---------------- Cuentas: registro, recuperación de contraseña y perfil ---------------- */
+
+/** Correo con forma nombre@dominio.algo (no se verifica que exista: los datos son ficticios). */
+fun correoValido(correo: String): Boolean = Regex("""^[\w.+-]+@[\w-]+(\.[\w-]+)+$""").matches(correo.trim())
+
+/** Contraseña nueva: mínimo 6 caracteres, con letras y números, y escrita igual dos veces. */
+private fun MutableMap<String, String>.claveNueva(clave: String, confirmacion: String) {
+    when {
+        clave.isEmpty() -> put("clave", "Este campo es obligatorio")
+        clave.length < 6 -> put("clave", "Mínimo 6 caracteres")
+        clave.none { it.isLetter() } || clave.none { it.isDigit() } -> put("clave", "Usa letras y números")
+    }
+    if (confirmacion.isEmpty()) put("confirmacion", "Repite la contraseña")
+    else if (clave != confirmacion) put("confirmacion", "Las contraseñas no coinciden")
+}
+
+/** Nombre visible y correo: los mismos en el registro y al editar el perfil. */
+private fun MutableMap<String, String>.datosPersonales(nombre: String, correo: String, perfil: Perfil?, curso: Int?) {
+    texto("nombre", nombre, 3, 40)
+    if ("nombre" !in this && pareceRut(nombre)) put("nombre", "No uses RUT: escribe un nombre para mostrar")
+    if (correo.isBlank()) put("correo", "Este campo es obligatorio")
+    else if (!correoValido(correo)) put("correo", "Correo no válido (ej: nombre@escuela.cl)")
+    if (perfil == null) put("perfil", "Selecciona un perfil")
+    if (perfil == Perfil.DOCENTE && curso == null) put("curso", "Selecciona el curso a tu cargo")
+}
+
+fun validarRegistro(
+    nombre: String,
+    alias: String,
+    correo: String,
+    perfil: Perfil?,
+    curso: Int?,
+    clave: String,
+    confirmacion: String,
+    respuesta: String
+): Map<String, String> = buildMap {
+    datosPersonales(nombre, correo, perfil, curso)
+    texto("alias", alias, 4, 30)
+    if ("alias" !in this && !Regex("""^[a-zA-Z0-9.]+$""").matches(alias.trim())) put("alias", "Solo letras, números y puntos")
+    claveNueva(clave, confirmacion)
+    texto("respuesta", respuesta, 3, 20)
+}
+
+fun validarRecuperacion(alias: String, respuesta: String, clave: String, confirmacion: String): Map<String, String> = buildMap {
+    texto("alias", alias, 4, 30)
+    texto("respuesta", respuesta, 3, 20)
+    claveNueva(clave, confirmacion)
+}
+
+fun validarEdicionPerfil(nombre: String, correo: String, perfil: Perfil?, curso: Int?): Map<String, String> = buildMap {
+    datosPersonales(nombre, correo, perfil, curso)
+}
+
+fun validarCambioClave(actual: String, nueva: String, confirmacion: String): Map<String, String> = buildMap {
+    if (actual.isEmpty()) put("actual", "Escribe tu contraseña actual")
+    claveNueva(nueva, confirmacion)
+    if ("clave" !in this && actual.isNotEmpty() && nueva == actual) put("clave", "La nueva debe ser distinta a la actual")
 }

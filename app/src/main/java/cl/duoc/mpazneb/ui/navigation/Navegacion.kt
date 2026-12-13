@@ -12,6 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import cl.duoc.mpazneb.ui.screen.AsignaturasScreen
 import cl.duoc.mpazneb.ui.screen.DetalleActividadScreen
+import cl.duoc.mpazneb.ui.screen.EditarPerfilScreen
 import cl.duoc.mpazneb.ui.screen.FormActividadScreen
 import cl.duoc.mpazneb.ui.screen.FormEstudianteScreen
 import cl.duoc.mpazneb.ui.screen.FormPreguntaScreen
@@ -20,6 +21,8 @@ import cl.duoc.mpazneb.ui.screen.LoginScreen
 import cl.duoc.mpazneb.ui.screen.MapaScreen
 import cl.duoc.mpazneb.ui.screen.PanelScreen
 import cl.duoc.mpazneb.ui.screen.ProgresoScreen
+import cl.duoc.mpazneb.ui.screen.RecuperarClaveScreen
+import cl.duoc.mpazneb.ui.screen.RegistroScreen
 import cl.duoc.mpazneb.ui.screen.SesionScreen
 import kotlinx.serialization.Serializable
 
@@ -27,6 +30,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object LoginRuta
 @Serializable data object LoginEstudianteRuta
+@Serializable data object RegistroRuta
+@Serializable data object RecuperarClaveRuta
+@Serializable data object EditarPerfilRuta
 @Serializable data class AsignaturasRuta(val estudianteId: Long)
 @Serializable data class MapaRuta(val estudianteId: Long, val modulo: String) // modulo = Modulo.name
 @Serializable data class SesionRuta(val estudianteId: Long, val actividadId: Long)
@@ -56,9 +62,16 @@ fun MpazNavHost() {
         composable<LoginRuta> {
             LoginScreen(
                 onSoyEstudiante = { nav.navigate(LoginEstudianteRuta) },
-                onIngresoAdulto = { nav.irSinVolver(PanelRuta) }
+                onIngresoAdulto = { nav.irSinVolver(PanelRuta) },
+                onCrearCuenta = { nav.navigate(RegistroRuta) },
+                onOlvideClave = { nav.navigate(RecuperarClaveRuta) }
             )
         }
+
+        // ----- Cuentas de adultos -----
+        composable<RegistroRuta> { RegistroScreen(onVolver = { nav.volver() }) }
+        composable<RecuperarClaveRuta> { RecuperarClaveScreen(onVolver = { nav.volver() }) }
+        composable<EditarPerfilRuta> { EditarPerfilScreen(onVolver = { nav.volver() }) }
 
         // ----- Estudiante -----
         composable<LoginEstudianteRuta> {
@@ -83,13 +96,14 @@ fun MpazNavHost() {
             SesionScreen(onSalir = { nav.volver() })
         }
 
-        // ----- Docente / asistente -----
+        // ----- UTP / docente / asistente -----
         composable<PanelRuta> {
             PanelScreen(
                 onVerActividad = { id -> nav.navigate(DetalleActividadRuta(id)) },
                 onNuevaActividad = { nav.navigate(FormActividadRuta()) },
                 onVerEstudiante = { id -> nav.navigate(ProgresoRuta(id)) },
                 onNuevoEstudiante = { nav.navigate(FormEstudianteRuta) },
+                onEditarPerfil = { nav.navigate(EditarPerfilRuta) },
                 onSalir = { nav.irSinVolver(LoginRuta) }
             )
         }

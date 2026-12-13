@@ -53,4 +53,9 @@ abstract class BaseViewModel(application: Application) : AndroidViewModel(applic
             }
         }
     }
+
+    /** Mensaje corto de confirmación para la persona (por ejemplo "Contraseña actualizada"). */
+    protected fun avisar(texto: String) {
+        Toast.makeText(getApplication(), texto, Toast.LENGTH_SHORT).show()
+    }
 }
