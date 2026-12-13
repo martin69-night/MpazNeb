@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -26,6 +27,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.duoc.mpazneb.data.local.CLAVE_DEMO
 import cl.duoc.mpazneb.data.local.PIN_DEMO
+import cl.duoc.mpazneb.data.local.RESPUESTA_DEMO
 import cl.duoc.mpazneb.ui.components.BotonPrincipal
 import cl.duoc.mpazneb.ui.components.CampoTexto
 import cl.duoc.mpazneb.ui.components.Estrellas
@@ -52,6 +55,8 @@ import cl.duoc.mpazneb.viewmodel.LoginViewModel
 fun LoginScreen(
     onSoyEstudiante: () -> Unit,
     onIngresoAdulto: () -> Unit,
+    onCrearCuenta: () -> Unit,
+    onOlvideClave: () -> Unit,
     viewModel: LoginViewModel = viewModel()
 ) {
     // collectAsState: cada vez que cambia el StateFlow, la pantalla se vuelve a dibujar.
@@ -98,7 +103,7 @@ fun LoginScreen(
 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Docente o asistente de aula", style = MaterialTheme.typography.titleMedium)
+                    Text("Equipo de la escuela: UTP, docente o asistente", style = MaterialTheme.typography.titleMedium)
                     CampoTexto(ui.alias, viewModel::cambiarAlias, "Usuario", Icons.Filled.Person, ui.errores["alias"])
                     CampoTexto(
                         ui.clave, viewModel::cambiarClave, "Contraseña", Icons.Filled.Lock, ui.errores["clave"],
@@ -110,11 +115,15 @@ fun LoginScreen(
                         Text(ui.errores["general"].orEmpty(), color = MaterialTheme.colorScheme.error)
                     }
                     BotonPrincipal("Ingresar", onClick = viewModel::ingresar, cargando = isLoading)
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        TextButton(onClick = onOlvideClave) { Text("¿Olvidaste tu contraseña?") }
+                        TextButton(onClick = onCrearCuenta) { Text("Crear cuenta") }
+                    }
                 }
             }
 
             Text(
-                "Datos de prueba (ficticios): docente.demo (1.º) a docente4.demo (4.º) / asistente.demo · clave $CLAVE_DEMO · PIN estudiantes $PIN_DEMO",
+                "Datos de prueba (ficticios): utp.demo · docente.demo (1.º) a docente4.demo (4.º) · asistente.demo · clave $CLAVE_DEMO · palabra de recuperación $RESPUESTA_DEMO · PIN estudiantes $PIN_DEMO",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

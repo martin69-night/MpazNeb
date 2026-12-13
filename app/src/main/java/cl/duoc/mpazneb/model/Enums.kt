@@ -2,8 +2,13 @@ package cl.duoc.mpazneb.model
 
 // Room guarda los enum como texto (su nombre) sin configuración extra.
 
+/**
+ * Perfiles de los adultos que se guardan en Room. El cuarto rol, el ESTUDIANTE, ingresa aparte con su PIN.
+ * Los privilegios de cada perfil están en Roles.kt (herencia y polimorfismo).
+ */
 enum class Perfil(val etiqueta: String) {
-    DOCENTE("Docente / UTP"),
+    UTP("Jefe/a de UTP"),
+    DOCENTE("Docente"),
     ASISTENTE("Asistente de aula")
 }
 

@@ -33,7 +33,7 @@ import cl.duoc.mpazneb.data.local.entity.UsuarioEntity
         RespuestaEntity::class,
         EscuelaEntity::class
     ],
-    version = 2, // 2: usuarios ahora tiene nombre, curso y foto
+    version = 3, // 3: usuarios tiene correo y palabra de recuperación; nuevo perfil UTP
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
