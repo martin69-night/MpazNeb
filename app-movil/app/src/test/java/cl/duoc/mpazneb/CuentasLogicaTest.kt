@@ -158,8 +158,8 @@ class CuentasLogicaTest {
     fun cambio_de_contrasena() {
         assertTrue(validarCambioClave("Mpaz2026", "Nueva2026", "Nueva2026").isEmpty())
         assertEquals("Escribe tu contraseña actual", validarCambioClave("", "Nueva2026", "Nueva2026")["actual"])
-        assertEquals("La nueva debe ser distinta a la actual", validarCambioClave("Mpaz2026", "Mpaz2026", "Mpaz2026")["clave"])
-        
+        assertEquals("La nueva debe ser distinta a la actual", validarCambioClave("Mpaz2026", "Mpaz2026", "Mpaz2026")["clave"])    
+    }
     @Test
     fun registro_sin_correo_marca_error_obligatorio() {
         assertEquals("Este campo es obligatorio", registro(correo = "")["correo"])
