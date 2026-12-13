@@ -191,6 +191,7 @@ microservicios/estudiantes-service/src/main/java/cl/duoc/mpazneb/estudiantes/
 - EFT: `UsuarioCuentasTest` (registro, recuperar contraseña, editar perfil, cambiar contraseña y equipo, con el DAO mockeado) y `CuentasLogicaTest` (validaciones de cuentas y los 4 roles).
 - Reporte de cobertura (JaCoCo): `app-movil/app/build/reports/jacoco/reporteCobertura/html/index.html` — **97 % de las líneas de la lógica**.
 - Prueba de UI con Compose: `app-movil/app/src/androidTest/java/.../TarjetaFeriadosTest.kt` (se ejecuta con el celular o el emulador: botón ▶ junto a la clase).
+- Para correr una sola prueba: abrir su archivo en `app-movil/app/src/test/java` y tocar el triángulo verde junto al nombre de la prueba; el resultado aparece en la ventana Run.
 
 ![Prueba de UI](docs/capturas/prueba-ui-compose.jpg)
 
