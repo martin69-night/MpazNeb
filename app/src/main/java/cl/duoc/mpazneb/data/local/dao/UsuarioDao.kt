@@ -8,7 +8,7 @@ import cl.duoc.mpazneb.data.local.entity.UsuarioEntity
 import kotlinx.coroutines.flow.Flow
 
 /**
- * DAO de la tabla "usuarios" (docente / asistente).
+ * DAO de la tabla "usuarios" (UTP, docentes y asistentes).
  */
 @Dao
 interface UsuarioDao {
@@ -36,6 +36,14 @@ interface UsuarioDao {
            LIMIT 1"""
     )
     fun observeDocenteDe(estudianteId: Long): Flow<UsuarioEntity?>
+
+    /** Todo el equipo de la escuela, ordenado por perfil y nombre (pestaña Equipo de UTP). */
+    @Query("SELECT * FROM usuarios ORDER BY perfil DESC, nombre")
+    fun observeTodos(): Flow<List<UsuarioEntity>>
+
+    /** Cuántos usuarios usan ese correo, sin contar al usuario [excluirId] (para que el correo no se repita). */
+    @Query("SELECT COUNT(*) FROM usuarios WHERE correo = :correo AND id != :excluirId")
+    suspend fun contarCorreo(correo: String, excluirId: Long): Int
 
     @Insert
     suspend fun insert(usuario: UsuarioEntity)

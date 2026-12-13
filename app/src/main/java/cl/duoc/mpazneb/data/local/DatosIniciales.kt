@@ -22,6 +22,8 @@ import cl.duoc.mpazneb.model.Perfil
 
 const val CLAVE_DEMO = "Mpaz2026"
 const val PIN_DEMO = "1234"
+/** Palabra de recuperación de las cuentas de prueba (sirve para probar "¿Olvidaste tu contraseña?"). */
+const val RESPUESTA_DEMO = "estrella"
 
 /**
  * Llena la base de datos con datos FICTICIOS la primera vez que se abre la app.
@@ -31,13 +33,19 @@ suspend fun cargarDatosIniciales(db: AppDatabase) {
     if (db.usuarioDao.contar() > 0) return
 
     // ---------- Adultos ----------
-    // Un docente a cargo de cada curso (nombres ficticios) y una asistente sin curso.
+    // Una jefa de UTP, un docente a cargo de cada curso y una asistente (nombres y correos ficticios).
     val clave = hashSha256(CLAVE_DEMO)
-    db.usuarioDao.insert(UsuarioEntity(alias = "docente.demo", claveHash = clave, perfil = Perfil.DOCENTE, nombre = "Profesora Carmen", curso = 1))
-    db.usuarioDao.insert(UsuarioEntity(alias = "docente2.demo", claveHash = clave, perfil = Perfil.DOCENTE, nombre = "Profesor Andrés", curso = 2))
-    db.usuarioDao.insert(UsuarioEntity(alias = "docente3.demo", claveHash = clave, perfil = Perfil.DOCENTE, nombre = "Profesora Isabel", curso = 3))
-    db.usuarioDao.insert(UsuarioEntity(alias = "docente4.demo", claveHash = clave, perfil = Perfil.DOCENTE, nombre = "Profesor Felipe", curso = 4))
-    db.usuarioDao.insert(UsuarioEntity(alias = "asistente.demo", claveHash = clave, perfil = Perfil.ASISTENTE, nombre = "Asistente Rosa"))
+    val respuesta = hashSha256(RESPUESTA_DEMO)
+    fun adulto(alias: String, perfil: Perfil, nombre: String, curso: Int? = null) = UsuarioEntity(
+        alias = alias, claveHash = clave, perfil = perfil, nombre = nombre, curso = curso,
+        correo = "$alias@escuela.test", respuestaHash = respuesta
+    )
+    db.usuarioDao.insert(adulto("utp.demo", Perfil.UTP, "Jefa de UTP Gloria"))
+    db.usuarioDao.insert(adulto("docente.demo", Perfil.DOCENTE, "Profesora Carmen", 1))
+    db.usuarioDao.insert(adulto("docente2.demo", Perfil.DOCENTE, "Profesor Andrés", 2))
+    db.usuarioDao.insert(adulto("docente3.demo", Perfil.DOCENTE, "Profesora Isabel", 3))
+    db.usuarioDao.insert(adulto("docente4.demo", Perfil.DOCENTE, "Profesor Felipe", 4))
+    db.usuarioDao.insert(adulto("asistente.demo", Perfil.ASISTENTE, "Asistente Rosa"))
 
     // ---------- Estudiantes (apodos ficticios, PIN 1234) ----------
     listOf("Luna" to 1, "Benja" to 1, "Cami" to 2, "Tomi" to 2, "Pía" to 3, "Nico" to 4).forEach { (alias, curso) ->
