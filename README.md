@@ -22,10 +22,20 @@ App Android en Kotlin + Jetpack Compose (Material 3) que ayuda a practicar **Lec
 | Perfil | Qué puede hacer |
 |---|---|
 | **Estudiante** | Entra eligiendo su curso, tocando su avatar y escribiendo su PIN de 4 números en un teclado grande (no necesita leer ni escribir). Llega a **Mis asignaturas**: arriba ve a su profesor/a con su foto y abajo Lectura y Matemática con su avance. Al tocar una asignatura ve **todas sus actividades disponibles en orden**; se abren una a una al terminar la anterior. Gana de 1 a 3 estrellas (de práctica, no son nota) e insignias. |
-| **Docente / UTP** | Crea y edita actividades y preguntas, fotografía el material, deja una actividad disponible o la desactiva, registra estudiantes, ve su progreso y sube su foto de perfil (cámara o galería), que ven los estudiantes de su curso. |
+| **Jefe/a de UTP** | Tiene todos los privilegios de gestión: crea y edita actividades de cualquier curso, registra estudiantes y es el único perfil que ve la pestaña **Equipo** (todos los adultos de la escuela). Su cuenta la entrega la escuela: no se puede crear desde la app. |
+| **Docente** | Crea y edita actividades y preguntas, fotografía el material, deja una actividad disponible o la desactiva, registra estudiantes, ve su progreso y sube su foto de perfil (cámara o galería), que ven los estudiantes de su curso. |
 | **Asistente de aula** | Registra estudiantes (con la foto del dibujo de su personaje), ve el progreso y las respuestas de cada uno, escribe observaciones y configura la escuela (GPS). No puede editar actividades ni respuestas correctas. |
 
 El estudiante solo ve las actividades **de su curso** que la docente dejó **disponibles**, así que el nivel lo decide siempre un adulto.
+
+### Cuentas y roles (EFT)
+
+- **4 roles con privilegios distintos:** Jefe/a de UTP, Docente, Asistente de aula y Estudiante. Están programados con **POO** en `model/Roles.kt`: `Rol` es una clase sellada abstracta y cada rol **hereda** de ella y **sobrescribe** sus privilegios (`puedeCrearActividades`, `puedeRegistrarEstudiantes`, `puedeVerEquipo`, `puedePracticar`) y su `descripcion()`. La interfaz solo pregunta por el privilegio (**polimorfismo**): por ejemplo, el botón "Nueva actividad" y la pestaña "Equipo" aparecen según el rol.
+- **Inicio de sesión:** usuario y contraseña (adultos) o avatar y PIN (estudiantes). Las contraseñas se guardan como hash SHA-256.
+- **Registro de usuarios:** "Crear cuenta" en la pantalla de ingreso, para docentes y asistentes. Valida cada campo (nombre, usuario, correo, perfil, curso si es docente, contraseña con letras y números, confirmación y palabra de recuperación) y, contra la base, que el usuario y el correo no estén repetidos.
+- **Recuperación de contraseña:** "¿Olvidaste tu contraseña?" pide el usuario y la palabra de recuperación elegida al registrarse, y permite crear una contraseña nueva. Si los datos no coinciden no dice cuál falló.
+- **Modificación de perfil:** en "Mi perfil" → "Editar datos y contraseña": nombre, correo y curso (docente), y cambio de contraseña con la contraseña actual. La foto se cambia con la cámara o la galería.
+- **Almacenamiento local vs. externo:** las cuentas de adultos y la sesión viven en **Room** (las credenciales no salen del teléfono); el contenido pedagógico y los estudiantes viven en los **microservicios** (H2), porque los comparte todo el equipo.
 
 ### Integración con el backend (EP4)
 
@@ -108,7 +118,7 @@ app/src/main/java/cl/duoc/mpazneb/
 │   ├── model/          Feriado (modelo de la API externa)
 │   ├── remote/         ApiService + EstudiantesApiService + RetrofitInstance (microservicios), FeriadosApiService + FeriadosRetrofitInstance (API externa), Errores
 │   └── repository/     ActividadRepository y EstudianteRepository (microservicios + Room), FeriadoRepository (API externa), Usuario/Escuela (Room)
-├── model/              Enums y lógica pura (camino, logros)
+├── model/              Enums, Roles (POO: herencia y polimorfismo) y lógica pura (camino, logros)
 ├── validacion/         Validaciones de formularios
 ├── nativo/             Cámara, GPS, notificaciones
 ├── viewmodel/          Un ViewModel por pantalla
@@ -151,14 +161,18 @@ microservicios/estudiantes-service/src/main/java/cl/duoc/mpazneb/estudiantes/
 3. Ingresar como docente (`docente.demo` / `Mpaz2026`): la pestaña Actividades debe mostrar "🟢 Conectado al microservicio".
 
 **Datos de prueba (ficticios):**
+- Jefa de UTP: `utp.demo` / `Mpaz2026`
 - Docentes: `docente.demo` (1.º, Profesora Carmen), `docente2.demo` (2.º), `docente3.demo` (3.º) y `docente4.demo` (4.º), clave `Mpaz2026`
 - Asistente: `asistente.demo` / `Mpaz2026`
+- Palabra de recuperación de todas las cuentas de prueba: `estrella`
+- Al actualizar desde la versión EP4, la base local se recrea sola (Room versión 3) con estos datos.
 - Estudiantes: Luna y Benja (1.º), Cami y Tomi (2.º), Pía (3.º) y Nico (4.º), todos con PIN `1234`
 
 ### 5.3 Pruebas unitarias y cobertura
 
 - Configuración **Pruebas + cobertura** → ▶ Run (o `gradlew :app:reporteCobertura`).
 - Pruebas con **Kotest (StringSpec) + MockK + kotlinx-coroutines-test** sobre JUnit 5, en `app/src/test/java`: repositorios (actividades, estudiantes, feriados, usuarios y escuela, con DAO y ApiService mockeados), ViewModel de feriados, errores, validaciones y lógica del camino.
+- EFT: `UsuarioCuentasTest` (registro, recuperar contraseña, editar perfil, cambiar contraseña y equipo, con el DAO mockeado) y `CuentasLogicaTest` (validaciones de cuentas y los 4 roles).
 - Reporte de cobertura (JaCoCo): `app/build/reports/jacoco/reporteCobertura/html/index.html` — **95,9 % de las líneas de la lógica**.
 - Prueba de UI con Compose: `app/src/androidTest/java/.../TarjetaFeriadosTest.kt` (se ejecuta con el celular o el emulador: botón ▶ junto a la clase).
 
