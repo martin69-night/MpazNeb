@@ -103,6 +103,22 @@ Reglas: apodo único por curso (409), aciertos ≤ total (409), validaciones de 
 |---|---|---|
 | GET | `https://date.nager.at/api/v3/NextPublicHolidays/CL` | Feriados de Chile de los próximos 365 días (se muestran los 3 próximos nacionales) |
 
+### Estructura del repositorio
+
+La app móvil y los microservicios son proyectos separados, cada uno con su propio Gradle. La app nunca compila a los microservicios: solo los consume por HTTP con Retrofit.
+
+```
+MpazNeb/
+├── app-movil/        Proyecto Android (Kotlin + Compose): se abre en Android Studio
+├── microservicios/   Backend Spring Boot, fuera del proyecto Android
+│   ├── actividades-service/   (puerto 8080, proyecto Gradle propio)
+│   ├── estudiantes-service/   (puerto 8081, proyecto Gradle propio)
+│   ├── iniciar-microservicios.bat
+│   └── conectar-celular.bat
+├── apk/              APK release firmado
+└── docs/             Capturas para el README
+```
+
 ### Arquitectura (MVVM)
 
 ```
@@ -112,7 +128,7 @@ TarjetaFeriados → FeriadosViewModel → FeriadoRepository → FeriadosApiServi
 ```
 
 ```
-app/src/main/java/cl/duoc/mpazneb/
+app-movil/app/src/main/java/cl/duoc/mpazneb/
 ├── data/
 │   ├── local/          Room: entity/, dao/, AppDatabase, DatosIniciales
 │   ├── model/          Feriado (modelo de la API externa)
@@ -156,7 +172,7 @@ microservicios/estudiantes-service/src/main/java/cl/duoc/mpazneb/estudiantes/
 
 ### 5.2 App móvil
 
-1. Abrir la carpeta raíz del repositorio en **Android Studio** y esperar el *Gradle Sync*.
+1. Abrir la carpeta **`app-movil`** del repositorio en **Android Studio** (File → Open) y esperar el *Gradle Sync*.
 2. Seleccionar la configuración **app** y el dispositivo, y presionar ▶ Run.
 3. Ingresar como docente (`docente.demo` / `Mpaz2026`): la pestaña Actividades debe mostrar "🟢 Conectado al microservicio".
 
@@ -170,19 +186,19 @@ microservicios/estudiantes-service/src/main/java/cl/duoc/mpazneb/estudiantes/
 
 ### 5.3 Pruebas unitarias y cobertura
 
-- Configuración **Pruebas + cobertura** → ▶ Run (o `gradlew :app:reporteCobertura`).
-- Pruebas con **Kotest (StringSpec) + MockK + kotlinx-coroutines-test** sobre JUnit 5, en `app/src/test/java`: repositorios (actividades, estudiantes, feriados, usuarios y escuela, con DAO y ApiService mockeados), ViewModel de feriados, errores, validaciones y lógica del camino.
+- Configuración **Pruebas + cobertura** → ▶ Run (o `gradlew :app:reporteCobertura` dentro de `app-movil`).
+- Pruebas con **Kotest (StringSpec) + MockK + kotlinx-coroutines-test** sobre JUnit 5, en `app-movil/app/src/test/java`: repositorios (actividades, estudiantes, feriados, usuarios y escuela, con DAO y ApiService mockeados), ViewModel de feriados, errores, validaciones y lógica del camino.
 - EFT: `UsuarioCuentasTest` (registro, recuperar contraseña, editar perfil, cambiar contraseña y equipo, con el DAO mockeado) y `CuentasLogicaTest` (validaciones de cuentas y los 4 roles).
-- Reporte de cobertura (JaCoCo): `app/build/reports/jacoco/reporteCobertura/html/index.html` — **95,9 % de las líneas de la lógica**.
-- Prueba de UI con Compose: `app/src/androidTest/java/.../TarjetaFeriadosTest.kt` (se ejecuta con el celular o el emulador: botón ▶ junto a la clase).
+- Reporte de cobertura (JaCoCo): `app-movil/app/build/reports/jacoco/reporteCobertura/html/index.html` — **97 % de las líneas de la lógica**.
+- Prueba de UI con Compose: `app-movil/app/src/androidTest/java/.../TarjetaFeriadosTest.kt` (se ejecuta con el celular o el emulador: botón ▶ junto a la clase).
 
 ![Prueba de UI](docs/capturas/prueba-ui-compose.jpg)
 
 ### 5.4 APK firmado
 
-- Configuración **APK firmado (release)** → ▶ Run (o `gradlew :app:assembleRelease`).
-- La firma está configurada en `app/build.gradle.kts` (`signingConfigs.release`) con la llave `keystore/mpazneb-release.jks` (alias `mpazneb`).
-- Resultado: `app/build/outputs/apk/release/app-release.apk` (copia en `apk/app-release.apk`).
+- Configuración **APK firmado (release)** → ▶ Run (o `gradlew :app:assembleRelease` dentro de `app-movil`).
+- La firma está configurada en `app-movil/app/build.gradle.kts` (`signingConfigs.release`) con la llave `app-movil/keystore/mpazneb-release.jks` (alias `mpazneb`).
+- Resultado: `app-movil/app/build/outputs/apk/release/app-release.apk` (copia en `apk/app-release.apk`).
 
 ## 6. APK firmado y llave (.jks)
 
@@ -190,7 +206,7 @@ microservicios/estudiantes-service/src/main/java/cl/duoc/mpazneb/estudiantes/
 
 ![APK firmado](docs/capturas/apk-firmado.png)
 
-**Llave** (`keystore/mpazneb-release.jks`):
+**Llave** (`app-movil/keystore/mpazneb-release.jks`):
 
 ![Llave .jks](docs/capturas/jks.png)
 
